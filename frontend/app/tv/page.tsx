@@ -3,13 +3,15 @@
 import React, { useEffect, useState } from 'react';
 import { Calendar, Clock, Flower2, Image as ImageIcon, Megaphone, Sparkles, Users } from 'lucide-react';
 import BlessingAnimation from '@/components/public/BlessingAnimation';
+import { AdBanner, Bell, FitImage, FullScreenAd, Halo, Toran } from '@/components/public/TvDecor';
 import { useLoad } from '@/hooks/useLoad';
-import { getCommittee, getGallery, getHome, getPoojas, getSevaDay } from '@/lib/api';
+import { getCommittee, getGallery, getHome, getPoojas, getSevaDay, getTvAds } from '@/lib/api';
 import { formatDate, formatMoney, formatTimeRange } from '@/lib/format';
 import { ALL_TV_SECTIONS } from '@/lib/tv';
 
 const SCENE_MS = 12_000; // keep in step with the `progress` animation in tailwind.config.cjs
 const REFRESH_MS = 5 * 60_000;
+const SCENES_BETWEEN_ADS = 3;
 const API = process.env.NEXT_PUBLIC_API_BASE_URL ?? '/api/v1';
 const todayIST = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 
@@ -25,10 +27,9 @@ const QR_ITEMS = [
 export default function TvPage() {
   const home = useLoad(getHome, []);
   const extra = useLoad(async () => {
-    const [poojas, gallery, committee] = await Promise.all([getPoojas(), getGallery().catch(() => []), getCommittee().catch(() => [])]);
-    const seva = poojas.find((p) => p.public_blessings);
-    const blessings = seva ? (await getSevaDay(seva.id, todayIST())).entries : [];
-    return { poojas, gallery, committee, blessings };
+    const [poojas, gallery, committee, ads] = await Promise.all([getPoojas(), getGallery().catch(() => []), getCommittee().catch(() => []), getTvAds().catch(() => [])]);
+    const days = await Promise.all(poojas.filter((p) => p.public_blessings).map((p) => getSevaDay(p.id, todayIST())));
+    return { poojas, gallery, committee, ads, blessings: days.flatMap((day) => day.entries) };
   }, []);
   const [scene, setScene] = useState(0);
   const [clock, setClock] = useState('');
@@ -50,19 +51,22 @@ export default function TvPage() {
   const scenes: { key: string; node: React.ReactNode }[] = [];
 
   if (d && on('welcome')) scenes.push({ key: 'welcome', node: (
-    <div className="flex flex-col items-center text-center">
-      <p className="animate-fadeUp text-4xl text-amber-200">ఓం గం గణపతయే నమః</p>
-      <h2 className="mt-4 animate-fadeUp bg-gradient-to-r from-amber-200 via-white to-amber-200 bg-[length:200%_auto] bg-clip-text font-serif text-8xl font-bold text-transparent animate-shimmer">
-        {d.temple?.deity_name ?? 'Welcome'}
-      </h2>
-      <Lotus className="mt-6 animate-fadeUp" />
-      <p className="mt-6 animate-fadeUp text-5xl text-amber-100">{d.temple?.tagline ?? 'Welcome, devotees'}</p>
+    <div className="flex items-center justify-center gap-16">
+      <Halo src="/deities/varasidhi.png" />
+      <div className="min-w-0 text-center">
+        <p className="animate-fadeUp text-4xl text-amber-200">ఓం గం గణపతయే నమః</p>
+        <h2 className="mt-4 animate-fadeUp bg-gradient-to-r from-amber-200 via-white to-amber-200 bg-[length:200%_auto] bg-clip-text font-serif text-7xl font-bold leading-tight text-transparent animate-shimmer">
+          {d.temple?.deity_name ?? 'Welcome'}
+        </h2>
+        <Lotus className="mt-5 animate-fadeUp" />
+        <p className="mt-5 animate-fadeUp text-4xl text-amber-100">{d.temple?.tagline ?? 'Welcome, devotees'}</p>
+      </div>
     </div>) });
   if (d && on('timings') && d.timings.length) scenes.push({ key: 'timings', node: (
     <Stage icon={Clock} title="Darshan Timings">
-      <div className="mt-10 grid gap-6">
+      <div className="mt-6 grid gap-4">
         {d.timings.map((t, i) => (
-          <div key={t.id} style={{ animationDelay: `${i * 0.25}s` }} className="flex animate-fadeUp items-center justify-between rounded-2xl border border-amber-300/30 bg-white/10 px-8 py-5 backdrop-blur">
+          <div key={t.id} style={{ animationDelay: `${i * 0.25}s` }} className="flex animate-fadeUp items-center justify-between rounded-2xl border border-amber-300/30 bg-white/10 px-8 py-3 backdrop-blur">
             <div><p className="font-serif text-4xl text-amber-300">{t.label}</p>{t.note && <p className="text-2xl text-white/70">{t.note}</p>}</div>
             <p className="text-5xl font-semibold tabular-nums">{formatTimeRange(t.start_time, t.end_time)}</p>
           </div>))}
@@ -70,9 +74,9 @@ export default function TvPage() {
     </Stage>) });
   if (x && on('poojas') && x.poojas.length) scenes.push({ key: 'poojas', node: (
     <Stage icon={Flower2} title="Poojas & Sevas">
-      <div className="mt-10 grid grid-cols-2 gap-5">
+      <div className="mt-6 grid grid-cols-2 gap-4">
         {x.poojas.slice(0, 6).map((p, i) => (
-          <div key={p.id} style={{ animationDelay: `${i * 0.2}s` }} className="animate-fadeUp rounded-2xl border border-amber-300/30 bg-white/10 p-6 backdrop-blur">
+          <div key={p.id} style={{ animationDelay: `${i * 0.2}s` }} className="animate-fadeUp rounded-2xl border border-amber-300/30 bg-white/10 px-6 py-3 backdrop-blur">
             <p className="font-serif text-3xl text-white">{p.name}</p>
             <p className="mt-2 inline-block rounded-full bg-amber-400 px-4 py-1 text-2xl font-bold text-maroon-dark">{p.is_paid ? formatMoney(p.suggested_amount) : 'Free'}</p>
           </div>))}
@@ -80,19 +84,25 @@ export default function TvPage() {
     </Stage>) });
   if (x && on('blessings')) x.blessings.forEach((e, i) => scenes.push({ key: `bless-${i}`, node: (
     <Stage icon={Sparkles} title="Today's Blessings">
-      {e.photo_url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={e.photo_url} alt="" className="mt-6 max-h-[42vh] animate-fadeUp rounded-3xl border-4 border-amber-300 object-contain shadow-2xl" />
-      ) : (
-        <div className="mt-6 w-full max-w-md"><BlessingAnimation /></div>)}
-      <p className="mt-8 animate-fadeUp font-serif text-7xl text-white">{e.devotee_name}</p>
-      <p className="mt-3 animate-fadeUp text-4xl text-amber-200">{e.occasion}</p>
+      <div className="mt-6 flex items-center gap-12">
+        {e.photo_url ? (
+          <div className="h-[38vh] w-[38vh] shrink-0 overflow-hidden rounded-3xl border-[6px] border-amber-300 shadow-2xl">
+            <FitImage src={e.photo_url} alt="" />
+          </div>
+        ) : (
+          <div className="w-[26rem] shrink-0"><BlessingAnimation /></div>)}
+        <div className="min-w-0">
+          <p className="animate-fadeUp font-serif text-7xl text-white">{e.devotee_name}</p>
+          <p className="mt-4 inline-block animate-fadeUp rounded-full bg-amber-400 px-6 py-2 text-4xl font-bold text-maroon-dark">{e.occasion}</p>
+          <p className="mt-5 animate-fadeUp text-3xl text-amber-100">May the Lord&apos;s blessings be with you and your family</p>
+        </div>
+      </div>
     </Stage>) }));
   if (d && on('festivals') && d.festivals.length) scenes.push({ key: 'festivals', node: (
     <Stage icon={Calendar} title="Upcoming Festivals">
-      <div className="mt-10 grid gap-6">
+      <div className="mt-6 grid gap-4">
         {d.festivals.map((f, i) => (
-          <div key={f.id} style={{ animationDelay: `${i * 0.25}s` }} className="flex animate-fadeUp items-center gap-8 rounded-2xl border border-amber-300/30 bg-white/10 px-8 py-5 backdrop-blur">
+          <div key={f.id} style={{ animationDelay: `${i * 0.25}s` }} className="flex animate-fadeUp items-center gap-8 rounded-2xl border border-amber-300/30 bg-white/10 px-8 py-3 backdrop-blur">
             <div className="rounded-xl bg-amber-400 px-5 py-3 text-center font-bold text-maroon-dark">
               <p className="text-5xl leading-none">{f.festival_date ? new Date(f.festival_date).getDate() : ''}</p>
               <p className="text-xl uppercase">{formatDate(f.festival_date, { month: 'short' })}</p>
@@ -103,69 +113,86 @@ export default function TvPage() {
     </Stage>) });
   if (d && on('announcements') && d.announcements.length) scenes.push({ key: 'news', node: (
     <Stage icon={Megaphone} title="Announcements">
-      <div className="mt-10 space-y-6">
+      <div className="mt-6 space-y-4">
         {d.announcements.map((a, i) => (
-          <div key={a.id} style={{ animationDelay: `${i * 0.25}s` }} className="animate-fadeUp rounded-2xl border-l-8 border-amber-400 bg-white/10 px-8 py-5 backdrop-blur">
+          <div key={a.id} style={{ animationDelay: `${i * 0.25}s` }} className="animate-fadeUp rounded-2xl border-l-8 border-amber-400 bg-white/10 px-8 py-3 backdrop-blur">
             <p className="font-serif text-4xl text-amber-300">{a.title}</p>
             {a.message && <p className="mt-2 text-3xl text-white/90">{a.message}</p>}
           </div>))}
       </div>
     </Stage>) });
   if (x && on('gallery')) x.gallery.slice(0, 8).forEach((g) => scenes.push({ key: `gal-${g.id}`, node: (
-    <div className="relative h-[68vh] overflow-hidden rounded-3xl border-4 border-amber-300/70 shadow-2xl">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={g.image_url} alt={g.title} className="h-full w-full animate-kenburns bg-white/10 object-contain" />
-      <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 bg-gradient-to-t from-black/80 to-transparent px-8 pb-6 pt-16">
-        <ImageIcon className="h-9 w-9 text-amber-300" aria-hidden="true" /><p className="font-serif text-5xl">{g.title}</p>
+    <div className="my-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border-4 border-amber-300/70 bg-black/30 shadow-2xl">
+      <div className="min-h-0 flex-1"><FitImage src={g.image_url} alt={g.title} /></div>
+      {/* caption sits under the picture so it never covers any of it */}
+      <div className="flex items-center gap-4 bg-black/60 px-8 py-3">
+        <ImageIcon className="h-8 w-8 shrink-0 text-amber-300" aria-hidden="true" /><p className="truncate font-serif text-4xl">{g.title}</p>
       </div>
     </div>) }));
   if (x && on('committee') && x.committee.length) scenes.push({ key: 'committee', node: (
     <Stage icon={Users} title="Temple Committee">
-      <div className="mt-10 grid grid-cols-4 gap-8">
+      <div className="mt-6 grid grid-cols-4 gap-6">
         {x.committee.slice(0, 8).map((m, i) => (
           <div key={m.id} style={{ animationDelay: `${i * 0.15}s` }} className="animate-fadeUp text-center">
             {m.photo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={m.photo_url} alt="" className="mx-auto h-40 w-40 rounded-full border-4 border-amber-300 object-cover" />
+              <img src={m.photo_url} alt="" className="mx-auto h-32 w-32 rounded-full border-4 border-amber-300 object-cover object-top" />
             ) : (
-              <div className="mx-auto flex h-40 w-40 items-center justify-center rounded-full border-4 border-amber-300 bg-white/10 font-serif text-6xl text-amber-200">{m.name.charAt(0)}</div>)}
+              <div className="mx-auto flex h-32 w-32 items-center justify-center rounded-full border-4 border-amber-300 bg-white/10 font-serif text-6xl text-amber-200">{m.name.charAt(0)}</div>)}
             <p className="mt-4 text-3xl font-semibold">{m.name}</p><p className="text-2xl text-amber-300">{m.position}</p>
           </div>))}
       </div>
     </Stage>) });
 
-  const current = scenes.length ? scenes[scene % scenes.length] : null;
+  // a full-screen ad after every few scenes; any not yet placed go at the end, so each gets a turn per loop
+  const fullAds = on('fullads') ? (x?.ads ?? []).filter((a) => a.placement === 'fullscreen') : [];
+  const playlist: typeof scenes = [];
+  let placed = 0;
+  const adScene = () => {
+    const ad = fullAds[placed % fullAds.length];
+    playlist.push({ key: `fullad-${ad.id}-${placed++}`, node: <FullScreenAd ad={ad} /> });
+  };
+  scenes.forEach((s, i) => {
+    playlist.push(s);
+    if (fullAds.length && (i + 1) % SCENES_BETWEEN_ADS === 0) adScene();
+  });
+  while (placed < fullAds.length) adScene();
+  const current = playlist.length ? playlist[scene % playlist.length] : null;
+  const takeover = current?.key.startsWith('fullad-') ? current.node : null;
   const ticker = on('ticker') ? d?.announcements.map((a) => a.title).join('   ✦   ') ?? '' : '';
 
   return (
     <main className="relative flex h-screen w-screen flex-col overflow-hidden bg-[linear-gradient(120deg,#3d0a0a,#7a1c1c,#4a0f0f,#8a2a14,#3d0a0a)] bg-[length:300%_300%] text-white animate-gradientShift">
       <Mandala />
       <Petals />
-      <header className="relative z-10 flex items-center gap-6 px-12 py-5">
+      <Toran />
+      <Bell className="left-[64%] top-0 hidden 2xl:block" />
+      <Bell className="left-[73%] top-0 hidden 2xl:block" delay={0.8} />
+      <header className="relative z-30 flex items-center gap-6 px-12 pb-3 pt-14">
         <div className="relative">
           <div className="absolute inset-0 animate-glowPulse rounded-full bg-amber-400/50 blur-xl" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" className="relative h-24 w-24 rounded-full border-2 border-amber-300 bg-white object-cover" />
+          <img src="/logo.png" alt="" className="relative h-20 w-20 rounded-full border-2 border-amber-300 bg-white object-cover" />
         </div>
         <h1 className="flex-1 bg-gradient-to-r from-amber-300 via-white to-amber-300 bg-[length:200%_auto] bg-clip-text font-serif text-5xl font-bold text-transparent animate-shimmer">
           {d?.temple?.name ?? 'Temple'}
         </h1>
         <Diya /><span className="text-5xl tabular-nums text-amber-100">{clock}</span><Diya />
       </header>
-      <div className="relative z-10 flex min-h-0 flex-1 gap-10 px-12 pb-6">
-        <section className="flex min-w-0 flex-1 flex-col">
+      <div className="relative z-10 flex min-h-0 flex-1 gap-10 px-12 pb-4">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="h-1.5 overflow-hidden rounded bg-white/15">
             <div key={current?.key} className="h-full animate-progress bg-gradient-to-r from-amber-400 to-amber-200" />
           </div>
-          <div key={current?.key} className="flex flex-1 animate-slideIn flex-col justify-center">
-            {current?.node ?? <p className="text-4xl text-white/70">{home.error ?? (d ? 'Nothing selected to show' : 'Loading…')}</p>}
+          <div key={current?.key} className="flex min-h-0 flex-1 animate-slideIn flex-col justify-center">
+            {takeover ? null : current?.node ?? <p className="text-4xl text-white/70">{home.error ?? (d ? 'Nothing selected to show' : 'Loading…')}</p>}
           </div>
           <div className="flex justify-center gap-2" aria-hidden="true">
-            {scenes.map((s) => <span key={s.key} className={`h-2.5 rounded-full transition-all duration-500 ${s.key === current?.key ? 'w-10 bg-amber-300' : 'w-2.5 bg-white/30'}`} />)}
+            {playlist.map((s) => <span key={s.key} className={`h-2.5 rounded-full transition-all duration-500 ${s.key === current?.key ? 'w-10 bg-amber-300' : 'w-2.5 bg-white/30'}`} />)}
           </div>
         </section>
         {on('qr') && (
-          <aside className="flex w-[22rem] shrink-0 flex-col justify-center gap-5 self-center rounded-3xl border-2 border-amber-300/60 bg-cream p-6 text-maroon-dark shadow-2xl">
+          <aside className="flex w-[22rem] shrink-0 flex-col justify-center gap-3 self-center rounded-3xl border-4 border-amber-300 bg-cream p-5 text-maroon-dark shadow-2xl">
             <p className="text-center font-serif text-2xl font-bold">Scan with your phone</p>
             {QR_ITEMS.map((q) => (
               <div key={q.path} className="flex items-center gap-4">
@@ -175,6 +202,8 @@ export default function TvPage() {
               </div>))}
           </aside>)}
       </div>
+      {on('ads') && <AdBanner ads={(x?.ads ?? []).filter((a) => a.placement === 'banner')} phone={d?.temple?.contact_phone} />}
+      {takeover && <div key={current?.key}>{takeover}</div>}
       {ticker && (
         <footer className="relative z-10 overflow-hidden border-t border-amber-300/30 bg-black/40 py-3 text-3xl text-amber-100">
           <div className="flex w-max animate-marquee whitespace-nowrap">

@@ -11,7 +11,7 @@ from app.schemas.common import OptionalSafeUrl, blank_to_none
 # Sections the lobby TV (/tv) can show. Only public content - tickets, messages, donors,
 # donations, finance, users and the audit log are private and can never appear on a screen.
 TvSection = Literal["welcome", "timings", "poojas", "blessings", "festivals", "announcements",
-                    "gallery", "committee", "qr", "ticker"]
+                    "gallery", "committee", "qr", "ads", "fullads", "ticker"]
 TV_SECTIONS: List[str] = list(get_args(TvSection))
 
 Name150 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=150)]

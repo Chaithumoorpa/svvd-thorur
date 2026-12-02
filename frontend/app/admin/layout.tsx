@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  MonitorPlay,
   BarChart3, Banknote, Calendar, Church, Clock, FileSignature, HandHeart, Heart, History,
   Image as ImageIcon, LayoutDashboard, LogOut, Mail, Megaphone, Menu, Package, Receipt, ShieldCheck, Sparkles,
   Ticket, Users, X,
@@ -32,6 +33,7 @@ const NAV: NavItem[] = [
   { name: 'Festivals', href: '/admin/festivals', icon: Calendar, permission: 'content:write', group: 'Website' },
   { name: 'Poojas & Sevas', href: '/admin/poojas', icon: Sparkles, permission: 'content:write', group: 'Website' },
   { name: 'Gallery', href: '/admin/gallery', icon: ImageIcon, permission: 'content:write', group: 'Website' },
+  { name: 'TV Ads', href: '/admin/tv-ads', icon: MonitorPlay, permission: 'content:write', group: 'Website' },
   { name: 'Seva Tickets', href: '/admin/seva-tickets', icon: Ticket, permission: 'tickets:manage', group: 'Temple' },
   { name: 'Messages', href: '/admin/messages', icon: Mail, permission: 'messages:manage', group: 'Temple' },
   { name: 'Members', href: '/admin/members', icon: Users, permission: 'members:read', group: 'Temple' },

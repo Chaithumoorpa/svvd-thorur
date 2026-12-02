@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     analytics, announcement, audit, auth, contact, donors, expenses, festival, finance, gallery, inventory, letters,
-    members, meta, pooja, public, seva_tickets, stats, temple,
+    members, meta, pooja, public, seva_tickets, stats, temple, tv_ads,
 )
 
 api_router = APIRouter(prefix="/api/v1")
@@ -18,6 +18,7 @@ api_router.include_router(announcement.router)
 api_router.include_router(members.router)
 api_router.include_router(donors.router)
 api_router.include_router(gallery.router)
+api_router.include_router(tv_ads.router)
 api_router.include_router(seva_tickets.router)
 api_router.include_router(contact.router)
 api_router.include_router(audit.router)

@@ -349,6 +349,21 @@ export interface CounterTicketInput extends SevaBookingInput {
   payment_status?: 'FREE' | 'PAID';
   amount?: number;
   email?: string;
+  /** Public blessing taken at the counter (sevas with public_blessings only). */
+  photo_key?: string;
+  show_publicly?: boolean;
+}
+
+/** An advertisement banner on the lobby TV. */
+export interface TvAd {
+  id: number;
+  advertiser: string;
+  image_url: string;
+  placement: 'banner' | 'fullscreen';
+  start_date: string | null;
+  end_date: string | null;
+  is_active: boolean;
+  sort_order: number;
 }
 
 export interface AppUser {

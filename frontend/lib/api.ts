@@ -8,7 +8,7 @@ import type {
   MovementType, PaymentMode, StockMovement, FinanceAnalytics, InventoryAnalytics, AuditAnalytics,
   GalleryInput, GalleryItem, HomePayload, HundiQrInfo, IncomeInput, LedgerEntry, Me, Member, MemberInput,
   Letter, LetterInput, LetterStatus, LetterTemplate, MySignature, SealStatus, SignatureStatus,
-  Paged, PersonalBlessing, Pooja, PoojaInput, SevaBookingOnlineInput, SevaCalendarDay, SevaDay, SevaTicket,
+  Paged, PersonalBlessing, Pooja, PoojaInput, SevaBookingOnlineInput, SevaCalendarDay, SevaDay, SevaTicket, TvAd,
   Temple, TempleTiming,
   TempleTimingInput, TempleUpdate, TicketStatus, UploadUrlResponse, UserCreateInput,
   UserUpdateInput, VisitorStats,
@@ -235,6 +235,16 @@ async function uploadPhoto(endpoint: string, photo: File): Promise<UploadUrlResp
 export async function uploadBlessingPhoto(file: File): Promise<{ key: string; photo: File }> {
   const photo = await reencodeAsJpeg(file);
   return { key: (await uploadPhoto('/seva-tickets/booking/upload-url', photo)).key, photo };
+}
+
+// ------------------------------------------------------------------- TV advertisements
+export const getTvAds = async () => (await api.get<TvAd[]>('/tv-ads')).data;
+export const listAllTvAds = async () => (await api.get<TvAd[]>('/tv-ads/admin/all')).data;
+export const createTvAd = async (data: Omit<TvAd, 'id'>) => (await api.post<TvAd>('/tv-ads', data)).data;
+export const updateTvAd = async (id: number, data: Omit<TvAd, 'id'>) => (await api.put<TvAd>(`/tv-ads/${id}`, data)).data;
+export const deleteTvAd = async (id: number) => (await api.delete<{ message: string }>(`/tv-ads/${id}`)).data;
+export async function uploadTvAdImage(file: File): Promise<string> {
+  return (await uploadPhoto('/tv-ads/upload-url', await prepareImageForUpload(file))).public_url;
 }
 
 // -------------------------------------------------------------------- announcements

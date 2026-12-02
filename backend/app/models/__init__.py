@@ -8,6 +8,7 @@ from app.models.announcement import Announcement
 from app.models.donor import Donor
 from app.models.donation import Donation
 from app.models.gallery import Gallery
+from app.models.tv_ad import TvAd
 from app.models.seva_ticket import SevaTicket
 from app.models.contact import ContactMessage
 from app.models.finance import IncomeTransaction, ExpenseTransaction, ExpenseBudget

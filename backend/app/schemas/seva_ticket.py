@@ -65,6 +65,16 @@ class SevaTicketCreate(SevaBookingPublic):
     payment_status: PaymentStatus = PaymentStatus.FREE
     amount: MoneyInOrZero = 0
     email: Optional[EmailStr] = None
+    # Public blessing taken at the counter (only for a seva with public_blessings). Staff are
+    # the reviewers, so it is approved as the ticket is issued.
+    photo_key: Optional[PhotoKey] = None
+    show_publicly: bool = False
+
+    @model_validator(mode="after")
+    def _blessing_needs_occasion(self):
+        if (self.photo_key or self.show_publicly) and not self.occasion:
+            raise ValueError("Add the occasion to share a blessing photo or show it publicly")
+        return self
 
     @field_validator("email", mode="before")
     @classmethod
