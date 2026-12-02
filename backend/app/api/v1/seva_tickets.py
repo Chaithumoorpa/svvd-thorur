@@ -161,6 +161,7 @@ def create_admin_seva_ticket(
     payload: SevaTicketCreate,
     service: SevaTicketService = Depends(get_seva_ticket_service),
     greetings: OccasionGreetingService = Depends(get_occasion_greeting_service),
+    reviews: BlessingReviewService = Depends(get_blessing_review_service),
     audit: AuditContext = Depends(get_audit),
     admin_user: User = Depends(_manage),
 ):
@@ -170,6 +171,13 @@ def create_admin_seva_ticket(
     ticket = service.create_counter_ticket(payload, admin_user)
     audit.log("CREATE", "seva_ticket", ticket.id, f"Issued counter ticket {ticket.ticket_number}",
               {"amount": ticket.amount, "payment": ticket.payment_status})
+    if ticket.review_status:
+        try:
+            ticket = reviews.review(ticket.id, True)
+        except HTTPException as exc:
+            # The ticket is issued (and may be paid) - don't fail it over a photo. It stays
+            # in "Blessings to review" for staff to approve once storage works again.
+            logger.warning("Counter blessing for %s left pending: %s", ticket.ticket_number, exc.detail)
     if greetings.seva_due(ticket, date.today()):
         greetings.send_seva(ticket)
     return ticket

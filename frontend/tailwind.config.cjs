@@ -40,6 +40,15 @@ module.exports = {
           '90%': { opacity: '0.9' },
           '100%': { transform: 'translateY(115vh) rotate(200deg)', opacity: '0' },
         },
+        // /tv: hanging bells and the toran garland
+        swing: {
+          '0%, 100%': { transform: 'rotate(7deg)' },
+          '50%': { transform: 'rotate(-7deg)' },
+        },
+        sway: {
+          '0%, 100%': { transform: 'rotate(2.5deg)' },
+          '50%': { transform: 'rotate(-2.5deg)' },
+        },
         fadeUp: {
           '0%': { opacity: '0', transform: 'translateY(30px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
@@ -83,6 +92,8 @@ module.exports = {
         petalShower: 'petalShower 5s ease-in infinite',
         glowPulse: 'glowPulse 3.5s ease-in-out infinite',
         petalFall: 'petalFall 10s linear infinite',
+        swing: 'swing 3.2s ease-in-out infinite',
+        sway: 'sway 4s ease-in-out infinite',
         fadeUp: 'fadeUp 0.9s ease-out both',
         gradientShift: 'gradientShift 40s ease-in-out infinite alternate',
         spinSlow: 'spinSlow 150s linear infinite',

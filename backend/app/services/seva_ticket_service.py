@@ -134,8 +134,14 @@ class SevaTicketService:
         pooja = self.pooja_repo.get_by_id(data.seva_id)
         if not pooja:
             raise HTTPException(status_code=400, detail="Invalid Seva selected")
+        shares = bool(data.photo_key or data.show_publicly)
+        if shares and not pooja.public_blessings:
+            raise HTTPException(status_code=400, detail="This seva does not offer public blessings")
 
         ticket = self._create_booking(pooja, {
+            "photo_key": data.photo_key,
+            "show_publicly": data.show_publicly,
+            "review_status": ReviewStatus.PENDING.value if shares else None,
             "seva_id": pooja.id,
             "seva_name": data.seva_name or pooja.name,
             "devotee_name": data.devotee_name,

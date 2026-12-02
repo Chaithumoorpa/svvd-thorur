@@ -9,6 +9,8 @@ export const TV_SECTIONS = [
   { key: 'gallery', label: 'Photo slideshow', hint: 'From Gallery' },
   { key: 'committee', label: 'Committee', hint: 'Members marked "show on website"' },
   { key: 'qr', label: 'QR codes panel', hint: 'Register, sign in and book a seva from a phone' },
+  { key: 'ads', label: 'Advertisement banner', hint: 'Sponsor banners, from TV Ads' },
+  { key: 'fullads', label: 'Full-screen advertisements', hint: 'Takes over the whole screen between scenes, from TV Ads' },
   { key: 'ticker', label: 'Scrolling announcement ticker', hint: 'Along the bottom of the screen' },
 ] as const;
 

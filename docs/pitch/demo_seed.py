@@ -47,7 +47,8 @@ if mode == "blessings":
 import httpx
 
 c =httpx.Client(base_url="http://localhost:8001/api/v1", timeout=30)
-c.headers["Authorization"] = "Bearer " + c.post("/auth/login", json={"username": "demoadmin", "password": open(SP + "/cred.txt").read()}).json()["access_token"]
+c.headers["X-Requested-With"] = "demo-seed"  # required on cookie-authenticated writes
+assert c.post("/auth/login", json={"username": "demoadmin", "password": open(SP + "/cred.txt").read()}).status_code == 200
 
 
 def post(path, body, method="post"):
@@ -89,6 +90,8 @@ for n, ph, seva, st in [("R. Anitha", "9200000001", "Abhishekam", "PAID"), ("T. 
     amt = {"Abhishekam": 251, "Ganapati Homam": 501, "Archana": 51}.get(seva, 0)
     post("/seva-tickets/admin", dict(seva_id=ids[seva], devotee_name=n, mobile_number=ph, seva_date=str(today + dt.timedelta(days=1)), payment_status=st, amount=amt))
 post("/contacts", dict(name="Devotee Guest", email="guest@example.org", subject="Seva timing", message="What time does the evening abhishekam start?"))
+
+post("/tv-ads", dict(advertiser="Sample Sponsor", image_url="/demo-ad.png"))  # put a banner at frontend/public/demo-ad.png
 
 # Public blessings only come from online bookings (email OTP) that staff approve, so for the demo
 # mark two of today's Abhishekam tickets as approved directly in the throwaway database instead.

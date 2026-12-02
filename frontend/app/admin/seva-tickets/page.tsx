@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Banknote, Download, Eye, Image as ImageIcon, Plus, QrCode, Ticket, Trash2 } from 'lucide-react';
+import { Banknote, Download, Eye, Image as ImageIcon, Plus, QrCode, Ticket, Trash2, ImagePlus } from 'lucide-react';
 import AdminPage from '@/components/admin/AdminPage';
 import BlessingReviews from '@/components/admin/BlessingReviews';
 import ConfirmDialog from '@/components/admin/ConfirmDialog';
@@ -14,7 +14,8 @@ import { btnGhost, btnPrimary, cardCls, inputCls } from '@/components/ui/styles'
 import { useAuth } from '@/components/admin/AuthContext';
 import { useAction } from '@/hooks/useAction';
 import { useLoad } from '@/hooks/useLoad';
-import { collectPayment, createCounterTicket, deleteTicket, downloadTicketPdf, getPoojas, listTickets, saveBlob, scanTicket } from '@/lib/api';
+import { collectPayment, createCounterTicket, uploadBlessingPhoto, deleteTicket, downloadTicketPdf, getPoojas, listTickets, saveBlob, scanTicket } from '@/lib/api';
+import { photoUploadErrorMessage } from '@/lib/imageUpload';
 import { formatDate, formatMoney, todayISO } from '@/lib/format';
 import type { SevaTicket, TicketStatus } from '@/lib/types';
 
@@ -48,6 +49,30 @@ export default function SevaTicketsAdmin() {
     seva_id: '', devotee_name: '', mobile_number: '', seva_date: todayISO(), payment_status: 'FREE' as 'FREE' | 'PAID',
     amount: '', occasion: '', email: '',
   });
+
+  // Public blessing at the counter: shown on the TV and website only with the devotee's consent.
+  const [share, setShare] = useState(false);
+  const [photo, setPhoto] = useState<{ key: string; url: string } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const resetBlessing = () => { setShare(false); setPhoto(null); setPhotoError(null); };
+  const canShare = Boolean(sevas.data?.find((s) => String(s.id) === form.seva_id)?.public_blessings && form.occasion.trim());
+
+  async function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setPhotoError(null);
+    setUploading(true);
+    try {
+      const uploaded = await uploadBlessingPhoto(file);
+      setPhoto({ key: uploaded.key, url: URL.createObjectURL(uploaded.photo) });
+    } catch (err) {
+      setPhotoError(photoUploadErrorMessage(err, 'Photo uploads are not set up yet. The ticket can still be issued without one.'));
+    } finally {
+      setUploading(false);
+    }
+  }
 
   const [toDelete, setToDelete] = useState<SevaTicket | null>(null);
 
@@ -109,12 +134,15 @@ export default function SevaTicketsAdmin() {
           amount: form.payment_status === 'PAID' ? Number(form.amount || 0) : 0,
           occasion: form.occasion.trim() || undefined,
           email: (form.occasion.trim() && form.email.trim()) || undefined, // only used for the blessing email
+          show_publicly: canShare && share,
+          photo_key: canShare && share ? photo?.key : undefined,
         }),
       'Ticket created.',
     );
     if (ticket) {
       setCreateOpen(false);
       setForm({ ...form, devotee_name: '', mobile_number: '', amount: '', occasion: '', email: '' });
+      resetBlessing();
       list.reload();
     }
   }
@@ -315,12 +343,39 @@ export default function SevaTicketsAdmin() {
                 </Field>
               )}
             </div>
+            {canShare && (
+              <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" className="mt-1" checked={share} onChange={(e) => setShare(e.target.checked)} />
+                  <span>The devotee agrees to show their name, occasion and photo publicly (lobby TV and website).</span>
+                </label>
+                {share && (
+                  <div className="flex items-center gap-3">
+                    <label className={`${btnGhost} cursor-pointer`}>
+                      <ImagePlus className="h-4 w-4" aria-hidden="true" /> {uploading ? 'Uploading…' : photo ? 'Change photo' : 'Add photo'}
+                      <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={onPhoto} />
+                    </label>
+                    {photo && (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={photo.url} alt="Blessing photo preview" className="h-16 w-16 rounded-lg object-cover" />
+                        <button type="button" className={btnGhost} onClick={() => setPhoto(null)}>Remove</button>
+                      </>
+                    )}
+                  </div>
+                )}
+                {photoError && <p className="text-xs text-red-600">{photoError}</p>}
+              </div>
+            )}
+            {form.occasion.trim() && form.seva_id && !canShare && (
+              <p className="text-xs text-gray-500">To add a public blessing photo, turn on public blessings for this seva in Poojas &amp; Sevas.</p>
+            )}
             {form.payment_status === 'PAID' && (
               <p className="text-xs text-gray-500">This will be added to the finance ledger automatically as cash income.</p>
             )}
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" className={btnGhost} onClick={() => { setCreateOpen(false); action.clear(); }}>Cancel</button>
-              <button type="submit" className={btnPrimary} disabled={action.busy || !form.seva_id || form.devotee_name.trim().length < 2 || !form.mobile_number.trim()}>
+              <button type="submit" className={btnPrimary} disabled={action.busy || uploading || !form.seva_id || form.devotee_name.trim().length < 2 || !form.mobile_number.trim()}>
                 {action.busy ? 'Creating…' : 'Create ticket'}
               </button>
             </div>
